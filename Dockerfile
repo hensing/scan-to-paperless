@@ -1,8 +1,7 @@
 # scan-to-paperless
 # Pinned to a digest so Dependabot (docker ecosystem) opens a PR whenever the
-# alpine:3.24 tag is rebuilt -- which is how Alpine ships security fixes for
-# apk packages such as libssl3/libcrypto3. A new digest also invalidates the
-# `apk add` layer below, so patched packages are pulled on the next build.
+# alpine:3.24 tag is rebuilt. Patched apk packages are picked up independently
+# of that by the `apk upgrade` below (nightly no-cache builds re-run it).
 # Refresh with: docker buildx imagetools inspect alpine:3.24 | grep -i '^Digest:'
 FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
 
@@ -28,8 +27,13 @@ ENV SMB_POOL_SIZE=${SMB_POOL_SIZE}
 ARG APP_UID=65532
 ARG APP_GID=65532
 
-# Install required packages
-RUN apk add --no-cache \
+# Upgrade packages inherited from the base image, then install what we need.
+# `apk add` alone never upgrades packages already in the base layer (e.g.
+# busybox, libssl3/libcrypto3), so without `apk upgrade` security fixes that
+# Alpine has published to the v3.24 repo would only arrive once the
+# alpine:3.24 tag itself is rebuilt -- which can lag by days or weeks.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache \
     samba \
     samba-common-tools \
     inotify-tools \
