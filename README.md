@@ -323,6 +323,10 @@ This version removes the container's root startup phase entirely. If you're upgr
 * Increase `SCAN_SETTLE_TIME` or `UPLOAD_RETRIES`. Some network scanners report "finished" before the file is fully flushed to disk.
 * A file that failed all attempts stays in the inbox. Move it out and back in to trigger a new upload.
 
+**🔑 Scanner login rejected**
+* smbd logs every failed login to the container log as one line, e.g. `Auth: [SMB2,(null)] user [MYGROUP]\[scanner] ... status [NT_STATUS_WRONG_PASSWORD] ... remote host [ipv4:192.168.1.50:51234]`. `NT_STATUS_WRONG_PASSWORD` means the scanner's stored password is stale; `NT_STATUS_NO_SUCH_USER` means the username doesn't match `SMB_USER`/`users.conf`. Successful logins aren't logged.
+* These lines are stable enough to alert on (e.g. count `Auth:` lines with a status other than `NT_STATUS_OK`).
+
 **🚫 Scanner cannot connect (Network Error)**
 * Ensure port **445** is not blocked by a firewall on the host.
 * Windows/Mac hosts might use port 445 for their own sharing service. Ensure port 445 is free or use a different external port (note: many scanners hardcode 445).

@@ -288,6 +288,12 @@ mkdir -p /home/appuser/samba/private \
 # smbd listens on an unprivileged internal port; the well-known SMB port 445
 # is published externally via the compose port mapping (445:8445), so this
 # container never needs any Linux capability to bind it.
+#
+# Logging: smbd runs with --debug-stdout, so its log goes to the container
+# log instead of a file nobody reads. `log level = 0 auth_audit:2` keeps it
+# down to errors plus one `Auth: ... status [NT_STATUS_...]` line per failed
+# login (level 3 would add every successful one), which makes a scanner
+# with a stale password -- or someone guessing -- visible to log alerting.
 cat > "$SMB_CONF" <<SMBEOF
 [global]
    workgroup = WORKGROUP
@@ -299,7 +305,7 @@ cat > "$SMB_CONF" <<SMBEOF
    printcap name = /dev/null
    disable spoolss = yes
    smb ports = 8445
-   log level = 1
+   log level = 0 auth_audit:2
    username map = $SMB_USERMAP
    private dir = /home/appuser/samba/private
    lock directory = /home/appuser/samba/var/locks
@@ -307,7 +313,6 @@ cat > "$SMB_CONF" <<SMBEOF
    state directory = /home/appuser/samba/var/locks
    cache directory = /home/appuser/samba/var/cache
    ncalrpc dir = /home/appuser/samba/var/locks
-   log file = /home/appuser/samba/var/log.%m
 
 SMBEOF
 
@@ -447,7 +452,7 @@ fi
 
 # --- Start Samba ---
 echo "[INFO] Starting smbd on internal port 8445 (published externally as 445)..."
-smbd -F -s "$SMB_CONF" --no-process-group < /dev/null &
+smbd -F --debug-stdout -s "$SMB_CONF" --no-process-group < /dev/null &
 SAMBA_PID=$!
 
 # Graceful shutdown: kill all background jobs when smbd exits or SIGTERM received
