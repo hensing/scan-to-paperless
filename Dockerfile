@@ -3,7 +3,7 @@
 # alpine:3.24 tag is rebuilt. Patched apk packages are picked up independently
 # of that by the `apk upgrade` below (nightly no-cache builds re-run it).
 # Refresh with: docker buildx imagetools inspect alpine:3.24 | grep -i '^Digest:'
-FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Number of pre-provisioned Samba "pool" accounts available for multi-user
 # mode. Each configured user in users.conf is mapped (via Samba's
